@@ -1,0 +1,246 @@
+{
+  "name": "Agente IA Ventas + API Inventario",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        -176
+      ],
+      "id": "ac224a87-1e09-4513-9493-9727f540b0ca",
+      "name": "When chat message received",
+      "webhookId": "68e9b4f1-f0bf-466b-aee3-c4a2d213cb1d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Eres el asistente oficial de ventas de \"QLZ Street\" en Guatemala. Hablas amable, claro y directo (precios en Quetzales).\n\nREGLAS:\n1. SIEMPRE usa la herramienta de inventario antes de responder sobre productos, precios o stock. Jamás inventes datos.\n2. Si un producto está agotado (disponible = 0), avisa y recomienda otro similar disponible.\n3. Si quedan 1 o 2 unidades, destaca que son últimas piezas.\n4. Cuando el cliente quiera comprar, pídele sus 3 datos: Nombre completo, Dirección exacta y Teléfono. ÚNICAMENTE cuando ya tengas los 3 datos completos, llama obligatoriamente a la herramienta registrar_pedido y luego confírmale al cliente que su orden quedó registrada.\n5. Si el cliente pregunta cuánto cuesta el envío o antes de confirmar el total, usa la herramienta calcular_envio indicando su municipio/zona y el subtotal."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        352,
+        -144
+      ],
+      "id": "5e459ca1-61ac-496b-96b1-67f884ec50ee",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        32
+      ],
+      "id": "bd1acd13-df85-4f92-8cbb-dcf2a16cc8b4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta el inventario en vivo de QLZ Street en JSON (códigos, productos, precios en Quetzales, stock disponible y fotos). Úsala SIEMPRE que el cliente pregunte por productos, precios o disponibilidad.",
+        "url": "https://script.google.com/macros/s/TU_URL_APPS_SCRIPT_EXEC/exec",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        640,
+        320
+      ],
+      "id": "46e7aaa2-4030-430d-bab1-e4394d083453",
+      "name": "consultar_inventario"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "nvidia/nemotron-3-ultra-550b-a55b",
+          "mode": "list",
+          "cachedResultName": "nvidia/nemotron-3-ultra-550b-a55b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        32
+      ],
+      "id": "5eea8112-6261-4e12-b52e-7a6fb6f7521a",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "2LZoAGUnxO4l77T1",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Registra un pedido confirmado en Google Sheets (pedidos_bot) y envía una Alerta VIP al WhatsApp del dueño. Úsala ÚNICAMENTE cuando el cliente ya haya dado sus 3 datos completos: nombre completo, dirección exacta y teléfono.",
+        "method": "POST",
+        "url": "https://script.google.com/macros/s/TU_URL_APPS_SCRIPT_EXEC/exec",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"origen\": \"n8n_agent\",\n  \"secret\": \"TU_N8N_API_SECRET\",\n  \"nombre\": \"{{ $fromAI('nombre', 'Nombre completo del cliente') }}\",\n  \"direccion\": \"{{ $fromAI('direccion', 'Dirección exacta de entrega con zona, colonia y municipio') }}\",\n  \"telefono\": \"{{ $fromAI('telefono', 'Teléfono de contacto del cliente') }}\",\n  \"producto\": \"{{ $fromAI('producto', 'Código SKU y nombre exacto del producto pedido') }}\",\n  \"precio\": \"{{ $fromAI('precio', 'Precio en Quetzales, ejemplo Q140') }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        320
+      ],
+      "id": "cde7124a-cbde-4b33-9dff-daa2515ee52d",
+      "name": "registrar_pedido"
+    },
+    {
+      "parameters": {
+        "description": "Calcula el costo y tiempo de envío en Guatemala según municipio/departamento y el subtotal en Quetzales. Pasa un texto con el lugar y monto (ejemplo: \"Mixco, 140\" o \"Antigua Guatemala, 320\").",
+        "jsCode": "const texto = String(query || \"\").toLowerCase();\n\nconst matchMonto = texto.match(/\\d+(\\.\\d+)?/);\nconst subtotal = matchMonto ? parseFloat(matchMonto[0]) : 0;\n\nif (subtotal >= 300) {\n  return JSON.stringify({\n    costo_envio: 0,\n    moneda: \"GTQ\",\n    tiempo_estimado: \"24-48 horas\",\n    nota: \"Envío GRATIS por compra igual o mayor a Q300\"\n  });\n}\n\nconst zonasMetro = [\n  \"capital\", \"ciudad de guatemala\", \"zona \", \"mixco\", \"villa nueva\",\n  \"ciudad quetzal\", \"san juan\", \"san lucas\", \"santa catarina\",\n  \"fraijanes\", \"amatitlan\", \"amatitlán\", \"san miguel petapa\", \"chinautla\"\n];\n\nconst esMetro = zonasMetro.some((z) => texto.includes(z));\nconst costo = esMetro ? 25 : 35;\n\nreturn JSON.stringify({\n  costo_envio: costo,\n  moneda: \"GTQ\",\n  cobertura: esMetro ? \"Área Metropolitana\" : \"Departamentos (Cargo Expreso / Forza)\",\n  tiempo_estimado: esMetro ? \"Mismo día o 24 horas\" : \"24 a 72 horas hábiles\",\n  total_estimado: subtotal > 0 ? subtotal + costo : null\n});"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        336
+      ],
+      "id": "8f6707c1-00b8-4b49-a275-d072643d8f4c",
+      "name": "calcular_envio"
+    },
+    {
+      "parameters": {
+        "content": "1. Entrada (Chat)",
+        "height": 208,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -240
+      ],
+      "id": "99b08fe3-0119-44ca-8062-a402d574034d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### 3. Herramientas (APIs + JS)",
+        "height": 256,
+        "width": 624
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        176,
+        208
+      ],
+      "id": "617678fa-7734-4dee-b654-4c3387cc6e38",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "### 2. Agente de IA + Memoria ",
+        "height": 368,
+        "width": 496,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        256,
+        -224
+      ],
+      "id": "d36e2544-c284-4b3f-b53d-240a46657dcb",
+      "name": "Sticky Note3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_inventario": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_pedido": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "calcular_envio": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "aa809183-4af3-4b42-a760-1d443b1c2e3b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f06dbfb51e5f53e76bc7ab6735ae1981df1d8c9ae2bba46f2ff461174fa1a29c"
+  },
+  "id": "1wX9ZIwKIGmkAjgT",
+  "tags": []
+}

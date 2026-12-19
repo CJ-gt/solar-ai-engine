@@ -1,0 +1,34 @@
+====================================================================
+FICHAS TÉCNICAS DE REFERENCIA — ENERGÍA SOLAR Y EQUIPO COMERCIAL (DEMO)
+====================================================================
+
+[FICHA 1: SISTEMA SOLAR CONECTADO A LA RED (ON-GRID) — SYS-ONGRID-3KW / SYS-ONGRID-6KW]
+- Funcionamiento: Los paneles solares generan electricidad en corriente directa (DC), el inversor On-Grid la convierte en corriente alterna (AC) sincronizada con la red de EEGSA o ENERGUATE.
+- Medidor bidireccional: Permite inyectar excedentes de energía generada durante el día a la red eléctrica y acreditarlos en la factura mensual bajo la normativa de Generación Distribuida Renovable (GDR) en Guatemala.
+- Seguridad Anti-Isla (PREGUNTA FRECUENTE CRÍTICA): Por normativa de seguridad eléctrica internacional, un sistema On-Grid SIN baterías se apaga automáticamente si se corta la energía de la calle (apagón). Esto protege a los técnicos de EEGSA/ENERGUATE que reparan las líneas. Si el cliente necesita respaldo durante apagones, debe elegir el Kit con Baterías de Gel (KIT-BAT-GEL) o un sistema híbrido.
+- Horas Sol Pico (HSP) en Guatemala: Promedio de 4.8 a 5.2 horas diarias efectivas.
+- Mantenimiento: Limpieza de paneles con agua limpia cada 4 a 6 meses. Sin piezas móviles.
+- Garantía: 10 años en instalación/estructura y hasta 25 años de garantía de generación lineal en paneles.
+- Retorno de inversión típico (ROI): Entre 18 y 30 meses dependiendo de la tarifa y consumo mensual.
+
+[FICHA 2: KIT PANELES SOLARES CON BATERÍAS DE GEL — KIT-BAT-GEL]
+- Precio base de referencia: Q7,500.
+- Uso ideal: Viviendas o cabañas en zonas con cortes frecuentes de luz, o clientes que buscan respaldo inmediato para iluminación LED, internet/router, computadoras y electrodomésticos esenciales.
+- Ventaja principal: Funciona de forma autónoma incluso durante apagones eléctricos porque almacena energía en baterías de ciclo profundo tipo Gel (libres de mantenimiento).
+- Garantía: 3 años.
+
+[FICHA 3: CALENTADOR DE AGUA SOLAR DE TUBOS AL VACÍO — CAL-SOL-150]
+- Precio base de referencia: Q5,000.
+- Capacidad: 150 litros, recomendado para familias de 3 a 4 personas.
+- Ahorro: Reduce hasta un 80% el gasto mensual de gas propano o calentador eléctrico de ducha.
+- Funcionamiento en días nublados: Los tubos de borosilicato al vacío retienen el calor en el tanque térmico aislado hasta por 48 a 72 horas, manteniendo agua caliente incluso en mañanas frías o días parcialmente nublados.
+- Garantía: 5 años.
+
+[FICHA 4: EQUIPAMIENTO COMERCIAL — MÁQUINA DE HIELO Y DISPENSADOR DE BEBIDAS]
+- Máquina de Hielo Comercial Automática (COM-HIELO-100): Precio base Q12,500. Diseñada para restaurantes, bares, hoteles y cafeterías. Producción continua de hielo en cubo de grado alimenticio con depósito térmico integrado. Requiere toma de agua potable filtrada, desagüe cercano y toma eléctrica 110V/220V según modelo. Garantía: 2 años.
+- Máquina Dispensadora Comercial de 5 Bebidas (COM-BEB-5SAB): Precio base Q9,800. Permite servir 5 bebidas diferentes desde un solo equipo compacto. Ideal para cafeterías, oficinas, tiendas de conveniencia y restaurantes. Garantía: 2 años.
+
+[POLÍTICAS DE VISITA TÉCNICA, INSTALACIÓN Y CONTACTO — GUATEMALA]
+- Cobertura: Ciudad de Guatemala, Área Metropolitana (Mixco, Villa Nueva, San Lucas, Fraijanes, Carretera a El Salvador) y departamentos de todo el país.
+- Visita técnica: Se agenda visita de inspección de techo o espacio comercial una vez confirmados los datos del cliente (nombre, teléfono, municipio y recibo eléctrico o requerimiento).
+- Formas de pago: Transferencia bancaria, tarjeta de crédito/débito (Visa/Mastercard) y opciones de financiamiento o cuotas según proyecto.

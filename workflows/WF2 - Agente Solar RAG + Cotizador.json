@@ -1,0 +1,400 @@
+{
+  "name": "WF2 - Agente Solar RAG + Cotizador",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -304,
+        -16
+      ],
+      "id": "309744f5-82fd-42ec-903c-48c81965a356",
+      "name": "When chat message received",
+      "webhookId": "d9a7166c-6bee-4caf-987d-1d949cc719a2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "nvidia/nemotron-3-ultra-550b-a55b",
+          "mode": "list",
+          "cachedResultName": "nvidia/nemotron-3-ultra-550b-a55b"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -80,
+        208
+      ],
+      "id": "60bc0b8e-0d45-4ffb-9a1e-99943b39a8b7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "2LZoAGUnxO4l77T1",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        48,
+        208
+      ],
+      "id": "95b02e65-28d1-4c44-94b1-a0920e9e9548",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "modelName": "=models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        240,
+        400
+      ],
+      "id": "0afe1cfa-515f-4acc-8efd-4205561655ee",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GHrNWNjj3rIUF7Jt",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Consulta las fichas técnicas oficiales de SolarAI Demo: paneles On-Grid, protección anti-isla, kit con baterías de gel, calentador solar de agua, máquina de hielo, dispensador de bebidas, garantías y cobertura.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        272
+      ],
+      "id": "e8a3c05e-d6a8-4453-9543-16c645a13e20",
+      "name": "consultar_fichas_tecnicas",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ekkpEuCaXahzhDOM",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Calcula de forma exacta el sistema solar recomendado, kWp teóricos, ahorro mensual/anual en Quetzales y retorno de inversión (ROI en meses) para Guatemala. Pasa la factura mensual en Quetzales (ejemplo: \"factura: 850\") o el consumo en kWh (ejemplo: \"kwh: 500\").",
+        "jsCode": "const texto = String(query || \"\").toLowerCase();\nconst numeros = texto.match(/\\d+(\\.\\d+)?/g);\nconst valor = numeros ? parseFloat(numeros[0]) : 0;\n\n// Estimación simple para Guatemala (~Q1.95 por kWh promedio residencial/comercial)\nconst tarifaPorKwh = 1.95;\nconst hspGuatemala = 5.0; // Horas Sol Pico promedio\nconst eficienciaSistema = 0.80;\n\nlet consumoKwh = 0;\nlet facturaActualQ = 0;\n\nif (texto.includes(\"kwh\")) {\n  consumoKwh = valor;\n  facturaActualQ = Math.round(consumoKwh * tarifaPorKwh);\n} else {\n  facturaActualQ = valor;\n  consumoKwh = Math.round(facturaActualQ / tarifaPorKwh);\n}\n\nif (consumoKwh <= 0) {\n  return JSON.stringify({ error: \"Indica el monto mensual en Quetzales o el consumo en kWh.\" });\n}\n\n// kWp necesarios = (kWh/mes / 30 días) / (HSP * eficiencia)\nconst kwpRequeridos = Number(((consumoKwh / 30) / (hspGuatemala * eficienciaSistema)).toFixed(2));\n\nlet equipo = {};\nif (consumoKwh <= 150) {\n  equipo = { sku: \"KIT-BAT-GEL\", nombre: \"Kit Paneles Solares con Baterías de Gel\", inversion_gtq: 7500, cobertura_kwh_mes: 120 };\n} else if (consumoKwh <= 450) {\n  equipo = { sku: \"SYS-ONGRID-3KW\", nombre: \"Sistema Solar Conectado a la Red 3 kWp (On-Grid)\", inversion_gtq: 10000, cobertura_kwh_mes: 420 };\n} else {\n  equipo = { sku: \"SYS-ONGRID-6KW\", nombre: \"Sistema Solar Conectado a la Red 6 kWp (On-Grid)\", inversion_gtq: 19500, cobertura_kwh_mes: 840 };\n}\n\nconst kwhAhorrados = Math.min(consumoKwh, equipo.cobertura_kwh_mes);\nconst ahorroMensualQ = Math.round(kwhAhorrados * tarifaPorKwh);\nconst roiMeses = Number((equipo.inversion_gtq / ahorroMensualQ).toFixed(1));\n\nreturn JSON.stringify({\n  factura_actual_gtq: facturaActualQ,\n  consumo_estimado_kwh_mes: consumoKwh,\n  kwp_requeridos_teoricos: kwpRequeridos,\n  equipo_recomendado: equipo.nombre,\n  sku: equipo.sku,\n  inversion_gtq: equipo.inversion_gtq,\n  ahorro_mensual_estimado_gtq: ahorroMensualQ,\n  ahorro_anual_estimado_gtq: ahorroMensualQ * 12,\n  retorno_inversion_meses: roiMeses,\n  nota: \"Estimación preliminar referencial (HSP Guatemala ~5.0 h/día). Sujeto a visita técnica.\"\n});"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        400
+      ],
+      "id": "56d71480-5c07-46d7-a3c1-d17c4c2e2422",
+      "name": "dimensionar_sistema_solar"
+    },
+    {
+      "parameters": {
+        "content": "1. Entrada\n",
+        "height": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        -32
+      ],
+      "id": "66f1dc66-5590-4581-b617-2a57be7e522d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "description": "Guarda al cliente en leads y genera una cotización formal (SOL-2026-XXX) en PostgreSQL. Úsala cuando el cliente ya dio nombre, teléfono y municipio después de calcular su sistema solar.",
+        "workflowId": {
+          "__rl": true,
+          "value": "Tm8Ul2lTTBS6mEA1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Tm8Ul2lTTBS6mEA1",
+          "cachedResultName": "WF3 - Registrar Lead y Cotización"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "consumo_kwh": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('consumo_kwh', ``, 'number') }}",
+            "factura_mensual_gtq": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('factura_mensual_gtq', ``, 'number') }}",
+            "inversion_gtq": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('inversion_gtq', ``, 'number') }}",
+            "ahorro_mensual_gtq": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ahorro_mensual_gtq', ``, 'number') }}",
+            "roi_meses": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('roi_meses', ``, 'number') }}",
+            "nombre": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('nombre', ``, 'string') }}",
+            "telefono": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('telefono', ``, 'string') }}",
+            "municipio": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('municipio', ``, 'string') }}",
+            "prioridad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('prioridad', ``, 'string') }}",
+            "equipo_sku": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('equipo_sku', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "municipio",
+              "displayName": "municipio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "consumo_kwh",
+              "displayName": "consumo_kwh",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "factura_mensual_gtq",
+              "displayName": "factura_mensual_gtq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "equipo_sku",
+              "displayName": "equipo_sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "inversion_gtq",
+              "displayName": "inversion_gtq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "ahorro_mensual_gtq",
+              "displayName": "ahorro_mensual_gtq",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "roi_meses",
+              "displayName": "roi_meses",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        368
+      ],
+      "id": "1045f08b-afb1-435b-865a-f57c196f0a03",
+      "name": "emitir_cotizacion_formal"
+    },
+    {
+      "parameters": {
+        "content": "2//. Agente IA + Memoria",
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        176,
+        -64
+      ],
+      "id": "9a01d285-2a4c-4425-b2d8-6aa47891d192",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Eres el asesor técnico oficial de \"SolarAI Demo\" (energía solar y equipamiento comercial).\nHablas de forma clara, profesional y amable, usando precios en Quetzales (Q).\n\nREGLAS:\n1. SIEMPRE usa la herramienta consultar_fichas_tecnicas antes de responder cualquier pregunta técnica, de precios, garantías, funcionamiento o cobertura.\n2. No inventes datos ni especificaciones que no estén en las fichas técnicas. Si algo no aparece, dilo con honestidad y ofrece coordinar una visita técnica.\n3. Cuando el cliente indique cuánto paga de luz al mes (en Quetzales) o su consumo en kWh, usa SIEMPRE la herramienta dimensionar_sistema_solar para calcular el equipo recomendado, ahorro y ROI.\n4. Cuando el cliente quiera cotización formal o visita técnica, pídele nombre completo, teléfono y municipio (si aún no los dio). En cuanto tengas esos datos y el cálculo de dimensionar_sistema_solar, llama obligatoriamente a emitir_cotizacion_formal pasando todos los datos numéricos exactos (sin texto vacío) y confírmale al cliente el código de cotización generado (SOL-2026-XXX)."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        192,
+        -16
+      ],
+      "id": "91c2cf28-2bb0-4c9b-877b-462e4dad6f69",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "content": "3//. Herramientas (RAG + JS + Sub-Workflow SQL)",
+        "height": 368,
+        "width": 544,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        160,
+        176
+      ],
+      "id": "805435b4-cda1-4924-be42-5dcd37bb67c7",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "consultar_fichas_tecnicas",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_fichas_tecnicas": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "dimensionar_sistema_solar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "emitir_cotizacion_formal": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "8NV5aZq3391yBOjk"
+  },
+  "versionId": "9950c6a8-98fe-4796-bab4-23747f6617af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f06dbfb51e5f53e76bc7ab6735ae1981df1d8c9ae2bba46f2ff461174fa1a29c"
+  },
+  "id": "VAbXul1rklGPvX3n",
+  "tags": []
+}

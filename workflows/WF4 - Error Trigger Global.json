@@ -1,0 +1,82 @@
+{
+  "name": "WF4 - Error Trigger Global",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        48
+      ],
+      "id": "b10f8d80-7a3c-4a6d-9285-22937e0a21ee",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "tableId": "=error_logs",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "workflow_name",
+              "fieldValue": "={{ $json.workflow.name }}"
+            },
+            {
+              "fieldId": "node_name",
+              "fieldValue": "={{ $json.execution.lastNodeExecuted }}"
+            },
+            {
+              "fieldId": "error_message",
+              "fieldValue": "={{ $json.execution.error.message }}"
+            },
+            {
+              "fieldId": "execution_id",
+              "fieldValue": "={{ $json.execution.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        96,
+        48
+      ],
+      "id": "0ece9d26-deab-4794-94ed-7ddc07b079db",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ekkpEuCaXahzhDOM",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Create a row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "5ff1ac9a-bd2e-4820-a3a6-12678f2f34e1",
+  "meta": {
+    "instanceId": "f06dbfb51e5f53e76bc7ab6735ae1981df1d8c9ae2bba46f2ff461174fa1a29c"
+  },
+  "id": "8NV5aZq3391yBOjk",
+  "tags": []
+}

@@ -1,0 +1,198 @@
+{
+  "name": "WF3 - Registrar Lead y Cotización",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "telefono"
+            },
+            {
+              "name": "municipio"
+            },
+            {
+              "name": "consumo_kwh",
+              "type": "number"
+            },
+            {
+              "name": "factura_mensual_gtq",
+              "type": "number"
+            },
+            {
+              "name": "prioridad"
+            },
+            {
+              "name": "equipo_sku"
+            },
+            {
+              "name": "inversion_gtq",
+              "type": "number"
+            },
+            {
+              "name": "ahorro_mensual_gtq",
+              "type": "number"
+            },
+            {
+              "name": "roi_meses",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "92a84b3f-1ec1-475f-b4ef-1f179dea7e68",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $json.nombre }}"
+            },
+            {
+              "fieldId": "telefono",
+              "fieldValue": "={{ $json.telefono }}"
+            },
+            {
+              "fieldId": "municipio",
+              "fieldValue": "={{ $json.municipio }}"
+            },
+            {
+              "fieldId": "consumo_kwh",
+              "fieldValue": "={{ $json.consumo_kwh || 0 }}"
+            },
+            {
+              "fieldId": "factura_mensual_gtq",
+              "fieldValue": "={{ $json.factura_mensual_gtq || 0 }}"
+            },
+            {
+              "fieldId": "prioridad",
+              "fieldValue": "={{ ['ALTA', 'MEDIA', 'BAJA'].includes(String($json.prioridad || '').trim().toUpperCase()) ? String($json.prioridad).trim().toUpperCase() : 'MEDIA' }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0324b400-bfe3-4ef7-907b-ba048c29a023",
+      "name": "crear_lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ekkpEuCaXahzhDOM",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableId": "cotizaciones",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "codigo_cotizacion",
+              "fieldValue": "={{ 'SOL-2026-' + $json.id }}"
+            },
+            {
+              "fieldId": "lead_id",
+              "fieldValue": "={{ $json.id }}"
+            },
+            {
+              "fieldId": "equipo_sku",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.equipo_sku }}"
+            },
+            {
+              "fieldId": "inversion_gtq",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.inversion_gtq }}"
+            },
+            {
+              "fieldId": "ahorro_mensual_gtq",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.ahorro_mensual_gtq }}"
+            },
+            {
+              "fieldId": "roi_meses",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.roi_meses }}"
+            },
+            {
+              "fieldId": "resumen_tecnico",
+              "fieldValue": "={{ 'Cotización automática para ' + $('When Executed by Another Workflow').item.json.municipio + ' (' + $('When Executed by Another Workflow').item.json.consumo_kwh + ' kWh/mes)' }}"
+            },
+            {
+              "fieldId": "estado",
+              "fieldValue": "emitida"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "024026a7-f838-4d75-8f73-be155e681182",
+      "name": "crear_cotizacion",
+      "credentials": {
+        "supabaseApi": {
+          "id": "ekkpEuCaXahzhDOM",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "crear_lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crear_lead": {
+      "main": [
+        [
+          {
+            "node": "crear_cotizacion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "8NV5aZq3391yBOjk"
+  },
+  "versionId": "09a289bf-96cc-4cc4-aa7b-af72be1fd979",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f06dbfb51e5f53e76bc7ab6735ae1981df1d8c9ae2bba46f2ff461174fa1a29c"
+  },
+  "id": "Tm8Ul2lTTBS6mEA1",
+  "tags": []
+}
